@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twinkling Fields in the Dark — Overlapping Dynamic Synaptic Fields</title>
+  <style>
+    :root {
+      --bg: #070a10;
+      --panel: #0e1420;
+      --panel-elev: #131b2b;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --his: #38bdf8;
+      --his-soft: rgba(56, 189, 248, 0.16);
+      --her: #f43f5e;
+      --her-soft: rgba(244, 63, 94, 0.16);
+      --shared: #f59e0b;
+      --shared-soft: rgba(245, 158, 11, 0.16);
+      --ready: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.08), transparent 40%),
+        radial-gradient(circle at 82% 0%, rgba(244, 63, 94, 0.07), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 1.25rem 1.25rem 3rem;
+    }
+
+    .wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    /* Compact Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.5rem;
+      margin-bottom: 1.15rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.85);
+    }
+
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--his);
+      margin-bottom: 0.25rem;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 720px;
+      margin-top: 0.25rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.42rem 0.9rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-pill strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--shared);
+      box-shadow: 0 0 8px var(--shared);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Main Side-by-Side Stage */
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.1rem;
+      align-items: stretch;
+    }
+
+    @media (max-width: 980px) {
+      .stage {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.6rem;
+      min-height: 1.55rem;
+      margin-bottom: 0.65rem;
+      padding: 0 0.15rem;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .panel-title span {
+      color: var(--dim);
+      font-weight: 500;
+      margin-right: 0.32rem;
+    }
+
+    .panel-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    @media (max-width: 1120px) {
+      .panel-head {
+        flex-wrap: wrap;
+        gap: 0.15rem 0.6rem;
+      }
+      .panel-sub {
+        text-align: left;
+      }
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 720 / 500;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #1a2436;
+      background: #060910;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #handCanvas {
+      cursor: grab;
+    }
+
+    #handCanvas:active {
+      cursor: grabbing;
+    }
+
+    .overlay-top {
+      position: absolute;
+      top: 0.65rem;
+      left: 0.7rem;
+      right: 0.7rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      background: rgba(7, 10, 16, 0.8);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 6px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      backdrop-filter: blur(4px);
+    }
+
+    .chip strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .ring-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid #94a3b8;
+      display: inline-block;
+      opacity: 0.75;
+    }
+
+    .overlay-bottom {
+      position: absolute;
+      bottom: 0.65rem;
+      left: 0.7rem;
+      right: 0.7rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    /* Live Meters under Neuron Canvas */
+    .meters {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    @media (max-width: 560px) {
+      .meters {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meter {
+      background: var(--panel-elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.65rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .meter.fired-his {
+      border-color: var(--his);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+    }
+    .meter.fired-her {
+      border-color: var(--her);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.3);
+    }
+    .meter.fired-shared {
+      border-color: var(--shared);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.3);
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      margin-bottom: 0.32rem;
+    }
+
+    .meter-name {
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .meter-stat {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+      font-size: 0.71rem;
+    }
+
+    .meter-stat.spike-label {
+      font-weight: 700;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 7px;
+      background: #070a10;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.06s linear;
+    }
+
+    .meter-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.67rem;
+      color: var(--dim);
+      margin-top: 0.25rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Clue Ribbon under Hand Canvas */
+    .clue-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--panel-elev);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      margin-top: 0.75rem;
+      min-height: 54px;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+
+    .clue-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 0.1rem;
+    }
+
+    .clue-pills {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .clue-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: #090d16;
+      opacity: 0.45;
+      transition: opacity 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .clue-pill.active-his {
+      opacity: 1;
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.7);
+      background: rgba(56, 189, 248, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .clue-pill.active-her {
+      opacity: 1;
+      color: #fecdd3;
+      border-color: rgba(244, 63, 94, 0.7);
+      background: rgba(244, 63, 94, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .clue-pill.active-shared {
+      opacity: 1;
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.7);
+      background: rgba(245, 158, 11, 0.14);
+      transform: translateY(-1px);
+    }
+
+    /* Controls Bar */
+    .controls {
+      margin-top: 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    button {
+      background: #172133;
+      color: var(--text);
+      border: 1px solid #2b3a52;
+      padding: 0.42rem 0.8rem;
+      border-radius: 7px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    button:hover {
+      background: #1f2d45;
+      border-color: #3f5578;
+    }
+
+    button.active-mode {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--his);
+      color: #e0f2fe;
+    }
+
+    button.active-her {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: var(--her);
+      color: #ffe4e6;
+    }
+
+    button.active-shared {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--shared);
+      color: #fef3c7;
+    }
+
+    .right-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .slider-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .slider-inline input[type="range"] {
+      width: 96px;
+      accent-color: var(--his);
+      cursor: pointer;
+    }
+
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Compact Bridge to Browser-Tab Text Engine */
+    .bridge-card {
+      margin-top: 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1.05rem;
+    }
+
+    .bridge-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.4rem 1rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .bridge-eyebrow {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--shared);
+      margin-right: 0.55rem;
+    }
+
+    .bridge-title {
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .bridge-tagline {
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
+    .bridge-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 820px) {
+      .bridge-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bridge-item {
+      background: var(--panel-elev);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.72rem 0.85rem;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      line-height: 1.48;
+    }
+
+    .bridge-item-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .bridge-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      color: #e2e8f0;
+      background: #090d16;
+      border: 1px solid #2b3a52;
+      border-radius: 4px;
+      padding: 0.04rem 0.35rem;
+      white-space: nowrap;
+    }
+
+    /* Compact Explanatory Footer */
+    .notes-details {
+      margin-top: 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1.05rem;
+    }
+
+    .notes-details summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--his);
+      user-select: none;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.9rem;
+      margin-top: 0.8rem;
+    }
+
+    @media (max-width: 820px) {
+      .notes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .note-card {
+      background: var(--panel-elev);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.8rem 0.95rem;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    .note-card h3 {
+      font-size: 0.85rem;
+      margin-bottom: 0.3rem;
+      color: var(--text);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--shared);
+    }
+
+    footer {
+      margin-top: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.74rem;
+      color: var(--dim);
+      padding: 0 0.2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Interactive Concept Demo</div>
+        <h1>Twinkling Fields in the Dark</h1>
+        <p class="subtitle">
+          Feeling a sneaker beside the bed in pitch dark is surprisingly close to how overlapping, twinkling synaptic fields recognize a pattern from sparse partial clues.
+        </p>
+      </div>
+      <div class="status-pill" id="verdictPill">
+        <span class="status-dot" id="verdictDot"></span>
+        <span>Current Read: <strong id="verdictText">Exploring in the dark…</strong></span>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- LEFT PANEL: HAND IN THE DARK -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><span>01</span> A Hand in the Dark</div>
+          <div class="panel-sub">Move cursor or drag to feel directly</div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="handCanvas" width="720" height="500"></canvas>
+          <div class="overlay-top">
+            <div class="chip">
+              <span>Object: <strong id="shoeTruthLabel">His Sneaker (Auto)</strong></span>
+            </div>
+            <div class="chip">
+              <span class="legend-item"><i class="dot" style="background: var(--shared);"></i>Shared</span>
+              <span class="legend-item"><i class="dot" style="background: var(--his);"></i>His clue</span>
+              <span class="legend-item"><i class="dot" style="background: var(--her);"></i>Her clue</span>
+            </div>
+          </div>
+          <div class="overlay-bottom">
+            <div class="chip">
+              <span>Touch: <strong id="touchZoneLabel">Sweeping toward laces…</strong></span>
+            </div>
+            <div class="chip" id="interactionHint">Auto-exploring (drag to override)</div>
+          </div>
+        </div>
+
+        <div class="clue-strip">
+          <div>
+            <div class="clue-label">Incoming Clue Parcel</div>
+            <div class="clue-pills" id="cluePills">
+              <span class="clue-pill" data-zone="laces">laces</span>
+              <span class="clue-pill" data-zone="upper">fabric</span>
+              <span class="clue-pill" data-zone="midsole">rubber sole</span>
+              <span class="clue-pill" data-zone="his_toe">wide toe</span>
+              <span class="clue-pill" data-zone="his_tread">heavy tread</span>
+              <span class="clue-pill" data-zone="his_collar">wide collar</span>
+              <span class="clue-pill" data-zone="her_toe">narrow toe</span>
+              <span class="clue-pill" data-zone="her_arch">slim arch</span>
+              <span class="clue-pill" data-zone="her_heel">compact heel</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: OVERLAPPING TWINKLING NEURONS -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><span>02</span> Overlapping Synaptic Fields</div>
+          <div class="panel-sub">Clues build charge until one spikes</div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="neuronCanvas" width="720" height="500"></canvas>
+          <div class="overlay-top">
+            <div class="chip">
+              <span class="legend-item"><i class="dot" style="background: var(--ready);"></i>Ready (<span id="countReady">0</span>)</span>
+              <span class="legend-item"><i class="dot" style="background: var(--his);"></i>Active (<span id="countActive">0</span>)</span>
+              <span class="legend-item"><i class="ring-dot"></i>R&amp;R (<span id="countRR">0</span>)</span>
+            </div>
+            <div class="chip">
+              <span id="activePctLabel">~0.0%</span> active
+            </div>
+          </div>
+          <div class="overlay-bottom">
+            <div class="chip">
+              <span>Center overlap responds to <strong>laces, fabric &amp; rubber sole</strong></span>
+            </div>
+            <div class="chip">3 neurons &middot; 3,600 synapses shown</div>
+          </div>
+        </div>
+
+        <div class="meters">
+          <div class="meter" id="meterHis">
+            <div class="meter-top">
+              <span class="meter-name" style="color: #7dd3fc;"><i class="dot" style="background: var(--his);"></i>His Sneaker</span>
+              <span class="meter-stat" id="statHis">0%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="barHis" style="background: linear-gradient(90deg, #0284c7, #38bdf8);"></div>
+            </div>
+            <div class="meter-sub">
+              <span>threshold &theta;</span>
+              <span>spikes: <span id="spikesHis">0</span></span>
+            </div>
+          </div>
+
+          <div class="meter" id="meterHer">
+            <div class="meter-top">
+              <span class="meter-name" style="color: #fda4af;"><i class="dot" style="background: var(--her);"></i>Her Sneaker</span>
+              <span class="meter-stat" id="statHer">0%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="barHer" style="background: linear-gradient(90deg, #be123c, #f43f5e);"></div>
+            </div>
+            <div class="meter-sub">
+              <span>threshold &theta;</span>
+              <span>spikes: <span id="spikesHer">0</span></span>
+            </div>
+          </div>
+
+          <div class="meter" id="meterShared">
+            <div class="meter-top">
+              <span class="meter-name" style="color: #fcd34d;"><i class="dot" style="background: var(--shared);"></i>"A Sneaker"</span>
+              <span class="meter-stat" id="statShared">0%</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" id="barShared" style="background: linear-gradient(90deg, #b45309, #f59e0b);"></div>
+            </div>
+            <div class="meter-sub">
+              <span>threshold &theta;</span>
+              <span>spikes: <span id="spikesShared">0</span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- CONTROLS -->
+    <section class="controls">
+      <div class="btn-group">
+        <button id="btnAuto" class="active-mode">Auto Demo</button>
+        <button id="btnHis">Feel His Sneaker</button>
+        <button id="btnHer">Feel Her Sneaker</button>
+        <button id="btnMystery">Mystery (Hidden)</button>
+        <button id="btnPause">Pause</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <div class="right-controls">
+        <label class="slider-inline">
+          <span>Background twinkle</span>
+          <input type="range" id="noiseSlider" min="0" max="25" value="8" />
+          <span class="mono" id="noiseVal">0.8%</span>
+        </label>
+        <label class="toggle-inline">
+          <input type="checkbox" id="haloCheck" checked />
+          <span>Show overlap halos</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- BRIDGE TO BROWSER-TAB PARCEL TEXT ENGINE -->
+    <section class="bridge-card">
+      <div class="bridge-head">
+        <div class="bridge-title">
+          <span class="bridge-eyebrow">Same Mechanism &middot; Text Mode</span>
+          From sneakers in the dark to a ~2 GiB browser-tab text generator
+        </div>
+        <div class="bridge-tagline">Swap tactile clues for word parcels — live uptraining while generating.</div>
+      </div>
+      <div class="bridge-grid">
+        <div class="bridge-item">
+          <div class="bridge-item-title">
+            <i class="dot" style="background: var(--his);"></i>
+            Steering clue boxes
+          </div>
+          Just like touching <em>laces</em>, <em>fabric</em>, or <em>toe box</em>, three live boxes (<span class="bridge-tag">Context 01</span>–<span class="bridge-tag">03</span>) inject topic parcels — romance, detective, or science — whenever <span class="bridge-tag">Consider</span> is checked.
+        </div>
+        <div class="bridge-item">
+          <div class="bridge-item-title">
+            <i class="dot" style="background: var(--shared);"></i>
+            Tie-breaking near threshold
+          </div>
+          When candidate continuations sit neck-and-neck, <span class="bridge-tag">Choose the next token by</span> (<span class="bridge-tag">Most</span> / <span class="bridge-tag">Middle</span> / <span class="bridge-tag">Least frequent</span> / <span class="bridge-tag">Random</span>) plus <span class="bridge-tag">Automatically escape loops</span> picks who tips over.
+        </div>
+        <div class="bridge-item">
+          <div class="bridge-item-title">
+            <i class="dot" style="background: var(--her);"></i>
+            Uptraining while writing
+          </div>
+          No separate offline retraining pass: the tab streams observations through <span class="bridge-tag">Fast memory</span> &rarr; <span class="bridge-tag">Main memory</span> while continuing straight from the prompt inside a FIFO buffer.
+        </div>
+      </div>
+    </section>
+
+    <!-- OPTIONAL EXPLANATION DRAWER -->
+    <details class="notes-details">
+      <summary>How to read this visual (click to expand)</summary>
+      <div class="notes-grid">
+        <div class="note-card">
+          <h3>1. Shared clues prime, distinguishing clues decide</h3>
+          Touching the laces, fabric, or rubber sole excites the <strong>overlapping middle field</strong> shared by all three neurons. That reliably fires <em>"A Sneaker"</em> while leaving <em>His</em> and <em>Her</em> hovering partially excited—not yet ready to commit. Once your fingers hit a wider toe box or slimmer arch, the matching flank tips one candidate over threshold.
+        </div>
+        <div class="note-card">
+          <h3>2. Three live synapse states</h3>
+          Each synapse cycles through <strong>Ready</strong> (dim slate), <strong>Active</strong> (bright glowing hit), and <strong>R&amp;R</strong> (faint recovering ring after firing). The neuron isn't a frozen switchboard—it lives inside a shifting, twinkling readiness field where stray random background hits leak away before hitting threshold.
+        </div>
+        <div class="note-card">
+          <h3>3. Why brute force dies at scale</h3>
+          With <span class="mono">N = 10,000</span> synapses on a real cortical neuron and only <span class="mono">K = 200</span> (~2%) active at once, there are <span class="mono">C(10,000, 200) &approx; 1.71 &times; 10<sup>424</sup></span> theoretical subsets. Biology never enumerates them—it lets overlapping dynamic fields integrate partial clues in real time.
+        </div>
+      </div>
+    </details>
+
+    <footer>
+      <span>Standalone single-file visualization — zero external dependencies. Drag across the sneaker to test any clue combination.</span>
+      <span>Illustrative conceptual model, not a biophysical simulation.</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // =====================================================================
+      // GLOBAL STATE & CONTROLS
+      // =====================================================================
+      const COLORS = {
+        his: { r: 56, g: 189, b: 248, hex: "#38bdf8" },
+        her: { r: 244, g: 63, b: 94, hex: "#f43f5e" },
+        shared: { r: 245, g: 158, b: 11, hex: "#f59e0b" },
+        noise: { r: 148, g: 163, b: 184, hex: "#94a3b8" }
+      };
+
+      const state = {
+        mode: "auto",         // "auto" | "his" | "her" | "mystery"
+        truth: "his",         // "his" | "her"
+        running: true,
+        showHalos: true,
+        noiseRate: 0.008,     // fraction of random twinkling per burst window
+        autoTimer: 0,
+        autoCycleIdx: 0,
+        manualPointer: false,
+        pointerX: 360,
+        pointerY: 220,
+        lastPointerMove: -100,
+        shoeMorph: 0,         // 0 = his, 1 = her (smoothly interpolated)
+        elapsed: 0
+      };
+
+      // DOM refs
+      const btnAuto = document.getElementById("btnAuto");
+      const btnHis = document.getElementById("btnHis");
+      const btnHer = document.getElementById("btnHer");
+      const btnMystery = document.getElementById("btnMystery");
+      const btnPause = document.getElementById("btnPause");
+      const btnReset = document.getElementById("btnReset");
+      const noiseSlider = document.getElementById("noiseSlider");
+      const noiseVal = document.getElementById("noiseVal");
+      const haloCheck = document.getElementById("haloCheck");
+
+      const shoeTruthLabel = document.getElementById("shoeTruthLabel");
+      const touchZoneLabel = document.getElementById("touchZoneLabel");
+      const interactionHint = document.getElementById("interactionHint");
+      const verdictPill = document.getElementById("verdictPill");
+      const verdictDot = document.getElementById("verdictDot");
+      const verdictText = document.getElementById("verdictText");
+
+      const countReadyEl = document.getElementById("countReady");
+      const countActiveEl = document.getElementById("countActive");
+      const countRREl = document.getElementById("countRR");
+      const activePctLabel = document.getElementById("activePctLabel");
+
+      const cluePillMap = {};
+      document.querySelectorAll(".clue-pill").forEach((el) => {
+        cluePillMap[el.dataset.zone] = el;
+      });
+
+      const neuronUI = {
+        his: {
+          meter: document.getElementById("meterHis"),
+          bar: document.getElementById("barHis"),
+          stat: document.getElementById("statHis"),
+          spikes: document.getElementById("spikesHis")
+        },
+        her: {
+          meter: document.getElementById("meterHer"),
+          bar: document.getElementById("barHer"),
+          stat: document.getElementById("statHer"),
+          spikes: document.getElementById("spikesHer")
+        },
+        shared: {
+          meter: document.getElementById("meterShared"),
+          bar: document.getElementById("barShared"),
+          stat: document.getElementById("statShared"),
+          spikes: document.getElementById("spikesShared")
+        }
+      };
+
+      // =====================================================================
+      // HELPER: DPR-SCALED CANVAS SETUP
+      // =====================================================================
+      function setupCanvas(id, logicalW, logicalH) {
+        const canvas = document.getElementById(id);
+        const ctx = canvas.getContext("2d");
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(logicalW * dpr);
+        canvas.height = Math.round(logicalH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { canvas, ctx, w: logicalW, h: logicalH };
+      }
+
+      const handStage = setupCanvas("handCanvas", 720, 500);
+      const neuronStage = setupCanvas("neuronCanvas", 720, 500);
+
+      // =====================================================================
+      // LEFT PANEL: SNEAKER GEOMETRY, ZONES & HAND IN THE DARK
+      // =====================================================================
+      // Normalized zone templates for "his" (larger, wider, chunky tread)
+      // and "her" (sleeker, narrower arch, tapered toe, compact heel)
+      const ZONE_DEFS = {
+        his: [
+          { id: "laces",      label: "Laces & eyelets",      kind: "shared", x: 358, y: 205, rx: 56, ry: 30 },
+          { id: "upper",      label: "Fabric upper",         kind: "shared", x: 315, y: 274, rx: 66, ry: 34 },
+          { id: "midsole",    label: "Rubber midsole",       kind: "shared", x: 342, y: 336, rx: 120, ry: 22 },
+          { id: "his_toe",    label: "Wide toe box",         kind: "his",    x: 492, y: 288, rx: 68, ry: 40 },
+          { id: "his_tread",  label: "Heavy heel tread",     kind: "his",    x: 192, y: 346, rx: 64, ry: 26 },
+          { id: "his_collar", label: "Wide padded collar",   kind: "his",    x: 204, y: 212, rx: 60, ry: 36 }
+        ],
+        her: [
+          { id: "laces",      label: "Laces & eyelets",      kind: "shared", x: 356, y: 224, rx: 46, ry: 26 },
+          { id: "upper",      label: "Fabric upper",         kind: "shared", x: 318, y: 284, rx: 56, ry: 28 },
+          { id: "midsole",    label: "Rubber midsole",       kind: "shared", x: 344, y: 332, rx: 98, ry: 18 },
+          { id: "her_toe",    label: "Narrow tapered toe",   kind: "her",    x: 462, y: 298, rx: 54, ry: 30 },
+          { id: "her_arch",   label: "Slim sculpted arch",   kind: "her",    x: 340, y: 348, rx: 52, ry: 19 },
+          { id: "her_heel",   label: "Compact heel cup",     kind: "her",    x: 222, y: 248, rx: 52, ry: 42 }
+        ]
+      };
+
+      // Auto-exploration path waypoints: start on shared clues first so viewer watches
+      // "A Sneaker" fire BEFORE "His" or "Her" resolves!
+      const EXPLORE_PATHS = {
+        his: [
+          { x: 352, y: 205, wait: 1.5 }, // laces (shared)
+          { x: 312, y: 274, wait: 1.3 }, // upper (shared)
+          { x: 350, y: 336, wait: 1.2 }, // midsole (shared)
+          { x: 492, y: 288, wait: 1.7 }, // wide toe box (his)
+          { x: 196, y: 342, wait: 1.5 }, // heavy tread (his)
+          { x: 210, y: 214, wait: 1.4 }  // wide collar (his)
+        ],
+        her: [
+          { x: 356, y: 222, wait: 1.5 }, // laces (shared)
+          { x: 320, y: 284, wait: 1.3 }, // upper (shared)
+          { x: 350, y: 330, wait: 1.1 }, // midsole (shared)
+          { x: 462, y: 298, wait: 1.7 }, // narrow toe (her)
+          { x: 340, y: 348, wait: 1.4 }, // slim arch (her)
+          { x: 222, y: 250, wait: 1.5 }  // compact heel (her)
+        ]
+      };
+
+      const hand = {
+        x: 352,
+        y: 160,
+        targetX: 352,
+        targetY: 205,
+        waypointIdx: 0,
+        dwell: 0,
+        pressPhase: 0,
+        ripples: []
+      };
+
+      let pointerDown = false;
+      let activeTouchZones = []; // array of zone objects currently felt
+      let zoneFlashLevels = {};
+      Object.keys(cluePillMap).forEach((k) => { zoneFlashLevels[k] = 0; });
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      // Draw sneaker profile interpolated by m (0 = his, 1 = her)
+      function getSneakerProfile(m) {
+        return {
+          heelX: lerp(136, 178, m),
+          heelTopY: lerp(192, 212, m),
+          collarDipX: lerp(236, 260, m),
+          collarDipY: lerp(232, 250, m),
+          tongueX: lerp(304, 316, m),
+          tongueY: lerp(172, 198, m),
+          instepX: lerp(420, 412, m),
+          instepY: lerp(250, 268, m),
+          toeTipX: lerp(572, 534, m),
+          toeTipY: lerp(308, 316, m),
+          soleBottomY: lerp(360, 350, m),
+          archLift: lerp(0, 12, m),
+          soleThick: lerp(30, 18, m),
+          treadDepth: lerp(8, 2.5, m),
+          treadCount: 11,
+          laceCount: 5
+        };
+      }
+
+      function traceSneakerBody(ctx, p) {
+        ctx.beginPath();
+        ctx.moveTo(p.heelX + 10, p.soleBottomY - p.soleThick);
+        // Heel back curve
+        ctx.bezierCurveTo(
+          p.heelX - 18, p.soleBottomY - 82,
+          p.heelX - 10, p.heelTopY + 18,
+          p.heelX + 16, p.heelTopY
+        );
+        // Ankle collar dip
+        ctx.bezierCurveTo(
+          p.heelX + 46, p.heelTopY - 8,
+          p.collarDipX - 24, p.collarDipY + 4,
+          p.collarDipX + 12, p.collarDipY
+        );
+        // Tongue rise
+        ctx.bezierCurveTo(
+          p.collarDipX + 34, p.collarDipY - 12,
+          p.tongueX - 20, p.tongueY - 6,
+          p.tongueX + 8, p.tongueY
+        );
+        // Lace slope down to vamp
+        ctx.bezierCurveTo(
+          p.tongueX + 54, p.tongueY + 12,
+          p.instepX - 24, p.instepY - 14,
+          p.instepX + 10, p.instepY
+        );
+        // Toe box sweep
+        ctx.bezierCurveTo(
+          p.instepX + 78, p.instepY + 14,
+          p.toeTipX - 4, p.toeTipY - 34,
+          p.toeTipX, p.toeTipY
+        );
+        // Toe front down to sole
+        ctx.bezierCurveTo(
+          p.toeTipX + 2, p.soleBottomY - 18,
+          p.toeTipX - 10, p.soleBottomY - p.soleThick + 4,
+          p.toeTipX - 16, p.soleBottomY - p.soleThick
+        );
+        // Upper-sole seam with subtle arch
+        const midX = (p.heelX + p.toeTipX) * 0.5;
+        ctx.quadraticCurveTo(
+          midX, p.soleBottomY - p.soleThick - p.archLift * 0.4,
+          p.heelX + 10, p.soleBottomY - p.soleThick
+        );
+        ctx.closePath();
+      }
+
+      function traceSneakerSole(ctx, p) {
+        const topY = p.soleBottomY - p.soleThick;
+        const botY = p.soleBottomY;
+        const midX = (p.heelX + p.toeTipX) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(p.heelX + 6, topY + 2);
+        ctx.quadraticCurveTo(midX, topY - p.archLift * 0.4 + 2, p.toeTipX - 12, topY + 2);
+        ctx.quadraticCurveTo(p.toeTipX + 8, topY + 8, p.toeTipX - 4, botY - 4);
+        ctx.lineTo(p.toeTipX - 30, botY);
+        // Arch contour
+        ctx.quadraticCurveTo(midX + 16, botY - p.archLift, midX - 24, botY - p.archLift * 0.7);
+        ctx.lineTo(p.heelX + 14, botY + p.treadDepth * 0.4);
+        ctx.quadraticCurveTo(p.heelX - 10, botY + 2, p.heelX - 2, topY + 12);
+        ctx.closePath();
+      }
+
+      function drawSneakerDetails(ctx, p, strokeColor, fillAlpha, lightMode) {
+        // Upper silhouette
+        traceSneakerBody(ctx, p);
+        if (fillAlpha > 0) {
+          ctx.fillStyle = lightMode === "lit"
+            ? "rgba(30, 41, 59, 0.92)"
+            : "rgba(18, 25, 38, 0.55)";
+          ctx.fill();
+        }
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lightMode === "lit" ? 2.1 : 1.4;
+        ctx.stroke();
+
+        // Sole silhouette
+        traceSneakerSole(ctx, p);
+        if (fillAlpha > 0) {
+          ctx.fillStyle = lightMode === "lit"
+            ? "rgba(42, 54, 74, 0.95)"
+            : "rgba(15, 22, 34, 0.65)";
+          ctx.fill();
+        }
+        ctx.stroke();
+
+        // Outsole tread teeth (heavier on His, sleeker on Her)
+        ctx.beginPath();
+        const startX = p.heelX + 16;
+        const endX = p.toeTipX - 38;
+        const step = (endX - startX) / p.treadCount;
+        for (let i = 0; i < p.treadCount; i++) {
+          const tx = startX + i * step;
+          const archOffset = (i >= 3 && i <= 6) ? p.archLift * 0.75 : 0;
+          const y0 = p.soleBottomY - archOffset;
+          const y1 = y0 + p.treadDepth * ((i <= 2) ? 1.05 : 0.72);
+          ctx.moveTo(tx, y0);
+          ctx.lineTo(tx + step * 0.35, y1);
+          ctx.lineTo(tx + step * 0.7, y0);
+        }
+        ctx.strokeStyle = lightMode === "lit" ? strokeColor : "rgba(71, 85, 105, 0.4)";
+        ctx.lineWidth = lightMode === "lit" ? 1.9 : 1.1;
+        ctx.stroke();
+
+        // Subtle side stitching panel
+        ctx.beginPath();
+        ctx.moveTo(p.heelX + 38, p.soleBottomY - p.soleThick - 8);
+        ctx.quadraticCurveTo(
+          lerp(p.heelX, p.toeTipX, 0.42), lerp(p.heelTopY, p.soleBottomY, 0.62),
+          p.instepX + 26, p.instepY + 26
+        );
+        ctx.strokeStyle = lightMode === "lit" ? "rgba(226, 232, 240, 0.45)" : "rgba(71, 85, 105, 0.25)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Laces along instep
+        for (let i = 0; i < p.laceCount; i++) {
+          const t = (i + 0.6) / (p.laceCount + 0.6);
+          const lx = lerp(p.tongueX + 18, p.instepX - 4, t);
+          const ly = lerp(p.tongueY + 12, p.instepY + 2, t);
+          ctx.beginPath();
+          ctx.moveTo(lx - 10, ly + 8);
+          ctx.lineTo(lx + 10, ly - 5);
+          ctx.strokeStyle = lightMode === "lit" ? "#f8fafc" : "rgba(100, 116, 139, 0.45)";
+          ctx.lineWidth = lightMode === "lit" ? 2.4 : 1.3;
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          // Eyelet dot
+          ctx.beginPath();
+          ctx.arc(lx - 10, ly + 8, 2, 0, Math.PI * 2);
+          ctx.fillStyle = lightMode === "lit" ? "#fde68a" : "rgba(100, 116, 139, 0.35)";
+          ctx.fill();
+        }
+      }
+
+      // Graceful translucent human hand glyph emerging from upper-right darkness
+      // (single cohesive silhouette — no articulated stick fingers)
+      function drawHandInDark(ctx, hx, hy, pressAmt, accentRGB) {
+        const hover = Math.sin(state.elapsed * 2.8) * 2.6;
+        const tilt = (pressAmt - 0.5) * 0.032;
+
+        ctx.save();
+        ctx.translate(hx + 8, hy + pressAmt * 4.5 + hover);
+        ctx.rotate(tilt);
+
+        // Helper to trace the closed outer hand + forearm contour
+        function traceHandSilhouette() {
+          ctx.beginPath();
+          // Forearm upper-right top edge flowing smoothly into subtle concave wrist
+          ctx.moveTo(196, -158);
+          ctx.bezierCurveTo(150, -124, 108, -90, 74, -80);
+          // Wrist transition gently rising onto curved dorsal back of hand
+          ctx.bezierCurveTo(48, -72, 16, -84, -14, -72);
+          // Rounded knuckle crest sloping down-left into index finger
+          ctx.bezierCurveTo(-36, -63, -56, -40, -67, -20);
+          // Soft index fingertip curving gently inward
+          ctx.bezierCurveTo(-72, -10, -64, -2, -54, -4);
+          // Underside of index sweeping cleanly back toward palm crease
+          ctx.bezierCurveTo(-46, -6, -41, -18, -34, -29);
+          // Dip into middle finger reaching down to touch sneaker surface
+          ctx.bezierCurveTo(-29, -18, -25, -4, -18, 2);
+          // Middle fingertip rounded pad
+          ctx.bezierCurveTo(-10, 6, -3, 2, -1, -7);
+          // Up inside edge into soft hollow under curled palm
+          ctx.bezierCurveTo(2, -18, 5, -28, 12, -33);
+          // Palm arch bridging smoothly into foreground thumb base
+          ctx.bezierCurveTo(22, -39, 33, -34, 34, -25);
+          // Foreground thumb inner edge curving down-left toward resting thumb pad
+          ctx.bezierCurveTo(35, -17, 28, -10, 20, -6);
+          // Rounded human thumb pad resting gently on surface
+          ctx.bezierCurveTo(11, -1, 12, 8, 24, 9);
+          // Fleshy outer thumb edge sweeping gracefully up into palm heel (thenar)
+          ctx.bezierCurveTo(42, 9, 60, -8, 78, -26);
+          // Lower wrist & forearm flaring gently toward upper-right corner
+          ctx.bezierCurveTo(104, -52, 148, -82, 220, -110);
+          // Far right end (fades completely to transparent before here)
+          ctx.bezierCurveTo(212, -128, 204, -144, 196, -158);
+          ctx.closePath();
+        }
+
+        // Translucent slate interior fading out smoothly into the upper-right darkness
+        const fillGrad = ctx.createLinearGradient(178, -128, -10, -10);
+        fillGrad.addColorStop(0.0, "rgba(15, 23, 42, 0)");
+        fillGrad.addColorStop(0.28, "rgba(22, 33, 52, 0.42)");
+        fillGrad.addColorStop(0.68, `rgba(${Math.round(lerp(30, accentRGB.r, 0.28))}, ${Math.round(lerp(41, accentRGB.g, 0.28))}, ${Math.round(lerp(59, accentRGB.b, 0.28))}, 0.56)`);
+        fillGrad.addColorStop(1.0, `rgba(${Math.round(lerp(36, accentRGB.r, 0.42))}, ${Math.round(lerp(50, accentRGB.g, 0.42))}, ${Math.round(lerp(72, accentRGB.b, 0.42))}, 0.68)`);
+
+        // Soft top-side rim highlight sheen on back of hand
+        const strokeGrad = ctx.createLinearGradient(182, -130, -35, -5);
+        strokeGrad.addColorStop(0.0, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0)`);
+        strokeGrad.addColorStop(0.26, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0.25)`);
+        strokeGrad.addColorStop(0.65, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, ${0.58 + pressAmt * 0.2})`);
+        strokeGrad.addColorStop(1.0, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, ${0.84 + pressAmt * 0.14})`);
+
+        // Tactile ambient glow right beneath the touching fingertip & thumb pads
+        const touchPads = [
+          { x: -12, y: 1, r: 22 + pressAmt * 7, a: 0.48 + pressAmt * 0.22 },
+          { x: 20,  y: 5, r: 20 + pressAmt * 6, a: 0.42 + pressAmt * 0.20 },
+          { x: -58, y: -5, r: 16 + pressAmt * 4, a: 0.30 + pressAmt * 0.14 }
+        ];
+        for (let i = 0; i < touchPads.length; i++) {
+          const pad = touchPads[i];
+          const pg = ctx.createRadialGradient(pad.x, pad.y, 1, pad.x, pad.y, pad.r);
+          pg.addColorStop(0, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, ${pad.a})`);
+          pg.addColorStop(0.55, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, ${pad.a * 0.28})`);
+          pg.addColorStop(1, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0)`);
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.arc(pad.x, pad.y, pad.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Fill body
+        traceHandSilhouette();
+        ctx.fillStyle = fillGrad;
+        ctx.fill();
+
+        // Subtle dorsal volume sheen clipped inside the silhouette
+        ctx.save();
+        traceHandSilhouette();
+        ctx.clip();
+        const sheen = ctx.createRadialGradient(14, -56, 6, 18, -48, 86);
+        sheen.addColorStop(0, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0.24)`);
+        sheen.addColorStop(0.6, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0.05)`);
+        sheen.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = sheen;
+        ctx.fillRect(-85, -155, 310, 175);
+        ctx.restore();
+
+        // Soft glowing outer rim
+        ctx.save();
+        ctx.shadowColor = `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0.55)`;
+        ctx.shadowBlur = 10 + pressAmt * 5;
+        traceHandSilhouette();
+        ctx.strokeStyle = strokeGrad;
+        ctx.lineWidth = 2.0;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+        ctx.restore();
+
+        // Delicate inner anatomical crease lines for human depth (very subtle)
+        ctx.strokeStyle = `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, ${0.32 + pressAmt * 0.14})`;
+        ctx.lineCap = "round";
+
+        // Index / middle separation
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(-10, -58);
+        ctx.bezierCurveTo(-26, -46, -40, -30, -49, -16);
+        ctx.stroke();
+
+        // Middle / ring inner shadow contour
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(6, -54);
+        ctx.bezierCurveTo(-7, -40, -16, -24, -18, -10);
+        ctx.stroke();
+
+        // Thenar / thumb crease
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(66, -30);
+        ctx.bezierCurveTo(52, -24, 40, -18, 34, -12);
+        ctx.stroke();
+
+        // Faint dorsal tendon highlight fading across back of hand
+        ctx.strokeStyle = `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0.18)`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(68, -66);
+        ctx.bezierCurveTo(42, -62, 18, -64, -2, -60);
+        ctx.stroke();
+
+        // Gentle fingertip fingernail gleam on thumb pad
+        ctx.strokeStyle = `rgba(241, 245, 249, ${0.32 + pressAmt * 0.2})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(15, 1);
+        ctx.quadraticCurveTo(18, 5, 23, 4);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // RIGHT PANEL: 3 OVERLAPPING TWINKLING NEURONS (3-STATE SYNAPSES)
+      // =====================================================================
+      // Triangle layout with generous shared central overlap
+      const NEURON_DEFS = [
+        { id: "his",    label: "His Sneaker", cx: 245, cy: 192, color: COLORS.his,    theta: 1.0, tau: 1.8 },
+        { id: "her",    label: "Her Sneaker", cx: 475, cy: 192, color: COLORS.her,    theta: 1.0, tau: 1.8 },
+        { id: "shared", label: "A Sneaker",   cx: 360, cy: 325, color: COLORS.shared, theta: 1.0, tau: 1.7 }
+      ];
+
+      const SYN_PER_NEURON = 1200; // 3 * 1200 = 3,600 crisp, fast synapses
+      const synapses = [];
+      const neurons = NEURON_DEFS.map((d) => ({
+        ...d,
+        v: 0,
+        somaPulse: 0,
+        refractory: 0,
+        spikes: 0,
+        lastSpikeTime: -99,
+        branches: [],
+        synIndices: []
+      }));
+
+      // Build organic dendritic arbors reaching toward each other's territory
+      function buildOverlappingNetwork() {
+        const neuronMap = {};
+        neurons.forEach((n) => { neuronMap[n.id] = n; });
+
+        function growBranch(n, x1, y1, angle, length, depth) {
+          if (depth <= 0 || length < 10) return;
+          const x2 = x1 + Math.cos(angle) * length;
+          const y2 = y1 + Math.sin(angle) * length;
+          n.branches.push({ x1, y1, x2, y2, depth });
+
+          const children = depth >= 4 ? 2 : (Math.random() < 0.72 ? 2 : 1);
+          for (let i = 0; i < children; i++) {
+            const spread = (i === 0 ? -1 : 1) * (0.26 + Math.random() * 0.28);
+            growBranch(
+              n,
+              x2,
+              y2,
+              angle + spread + (Math.random() - 0.5) * 0.14,
+              length * (0.72 + Math.random() * 0.1),
+              depth - 1
+            );
+          }
+        }
+
+        // Primary trunks biased slightly toward the center so arbors genuinely intertwine
+        neurons.forEach((n) => {
+          const trunks = 9;
+          const toCenter = Math.atan2(238 - n.cy, 360 - n.cx);
+          for (let i = 0; i < trunks; i++) {
+            const baseA = (i / trunks) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+            // Slightly lengthen trunks pointing inward into the shared overlap
+            const align = Math.cos(baseA - toCenter);
+            const len = 52 + (align > 0 ? align * 18 : align * 4) + Math.random() * 10;
+            growBranch(n, n.cx, n.cy, baseA, len, 4);
+          }
+        });
+
+        // Distribute synapses uniformly along branch length
+        neurons.forEach((n) => {
+          const cum = new Float64Array(n.branches.length);
+          let total = 0;
+          for (let i = 0; i < n.branches.length; i++) {
+            const b = n.branches[i];
+            total += Math.hypot(b.x2 - b.x1, b.y2 - b.y1);
+            cum[i] = total;
+          }
+
+          function pickBranch() {
+            const r = Math.random() * total;
+            let lo = 0;
+            let hi = cum.length - 1;
+            while (lo < hi) {
+              const mid = (lo + hi) >> 1;
+              if (cum[mid] < r) lo = mid + 1;
+              else hi = mid;
+            }
+            return n.branches[lo];
+          }
+
+          for (let i = 0; i < SYN_PER_NEURON; i++) {
+            const b = pickBranch();
+            const t = Math.random();
+            const jr = 1.5 + Math.random() * 8.5;
+            const ja = Math.random() * Math.PI * 2;
+            const sx = Math.max(24, Math.min(696, b.x1 + (b.x2 - b.x1) * t + Math.cos(ja) * jr));
+            const sy = Math.max(46, Math.min(460, b.y1 + (b.y2 - b.y1) * t + Math.sin(ja) * jr));
+
+            // Check overlap membership by distance to the OTHER somas
+            const dCenter = Math.hypot(sx - 360, sy - 235);
+            const dHis = Math.hypot(sx - 245, sy - 192);
+            const dHer = Math.hypot(sx - 475, sy - 192);
+            const dShared = Math.hypot(sx - 360, sy - 325);
+
+            // Classify each synapse into its "dynamic field" sensitivity role
+            let role = n.id; // default: own flank
+            if (n.id === "shared") {
+              role = "shared";
+            } else if (n.id === "his") {
+              if (dCenter < 118 || dHer < 168 || dShared < 142) {
+                role = "shared";
+              } else {
+                role = "his";
+              }
+            } else if (n.id === "her") {
+              if (dCenter < 118 || dHis < 168 || dShared < 142) {
+                role = "shared";
+              } else {
+                role = "her";
+              }
+            }
+
+            const idx = synapses.length;
+            synapses.push({
+              x: sx,
+              y: sy,
+              neuronId: n.id,
+              role,                 // "his" | "her" | "shared"
+              state: 0,             // 0 = ready, 1 = active, 2 = R&R (recovering)
+              timer: 0,
+              rrDuration: 1.15,
+              color: role === "shared" ? COLORS.shared : n.color,
+              isNoise: false,
+              phase: Math.random() * Math.PI * 2
+            });
+            n.synIndices.push(idx);
+          }
+        });
+      }
+
+      // Pre-bucket synapses for O(1) parcel activation
+      const buckets = {
+        his_flank: [],
+        her_flank: [],
+        shared_his: [],
+        shared_her: [],
+        shared_base: []
+      };
+
+      function buildBuckets() {
+        for (let i = 0; i < synapses.length; i++) {
+          const s = synapses[i];
+          if (s.neuronId === "his" && s.role === "his") buckets.his_flank.push(i);
+          else if (s.neuronId === "her" && s.role === "her") buckets.her_flank.push(i);
+          else if (s.neuronId === "his" && s.role === "shared") buckets.shared_his.push(i);
+          else if (s.neuronId === "her" && s.role === "shared") buckets.shared_her.push(i);
+          else buckets.shared_base.push(i);
+        }
+      }
+
+      function fireRandomFromBucket(bucket, count, color, chargeTargetId, dvPerHit, isNoise = false) {
+        if (!bucket.length || count <= 0) return;
+        const target = neurons.find((n) => n.id === chargeTargetId);
+        let hits = 0;
+        const maxTries = Math.min(bucket.length, count * 4);
+        for (let t = 0; t < maxTries && hits < count; t++) {
+          const idx = bucket[Math.floor(Math.random() * bucket.length)];
+          const s = synapses[idx];
+          if (s.state !== 0) continue; // only READY synapses can accept a hit!
+          s.state = 1;
+          s.timer = isNoise ? 0.24 + Math.random() * 0.14 : 0.36 + Math.random() * 0.22;
+          s.rrDuration = 1.0 + Math.random() * 0.7;
+          s.color = color;
+          s.isNoise = isNoise;
+          hits++;
+        }
+        if (target && target.refractory <= 0 && hits > 0) {
+          target.v = Math.min(1.08, target.v + hits * dvPerHit);
+        }
+      }
+
+      function triggerNeuronSpike(n) {
+        n.spikes++;
+        n.somaPulse = 1.0;
+        n.refractory = 0.95;
+        n.v = 0.08;
+        n.lastSpikeTime = state.elapsed;
+
+        // Mild lateral competition between "His" and "Her" once one commits
+        if (n.id === "his") {
+          const rival = neurons.find((x) => x.id === "her");
+          rival.v = Math.max(0, rival.v * 0.45);
+        } else if (n.id === "her") {
+          const rival = neurons.find((x) => x.id === "his");
+          rival.v = Math.max(0, rival.v * 0.45);
+        }
+      }
+
+      // =====================================================================
+      // SIMULATION STEP
+      // =====================================================================
+      let burstTimer = 0;
+      let latestClueText = "Sweeping toward laces…";
+      let latestClueKind = "shared";
+
+      function getCurrentZones() {
+        return ZONE_DEFS[state.truth];
+      }
+
+      function updateAutoScenario(dt) {
+        if (state.mode !== "auto") return;
+        state.autoTimer += dt;
+        // Cycle: His Sneaker (9.5s) -> Her Sneaker (9.5s)
+        if (state.autoTimer >= 9.5) {
+          state.autoTimer = 0;
+          state.autoCycleIdx = (state.autoCycleIdx + 1) % 2;
+          state.truth = state.autoCycleIdx === 0 ? "his" : "her";
+          hand.waypointIdx = 0;
+          hand.dwell = 0;
+          // Softly settle potentials between objects
+          neurons.forEach((n) => {
+            n.v *= 0.25;
+            n.refractory = 0;
+          });
+          updateLabels();
+        }
+      }
+
+      function updateHandAndTouch(dt) {
+        const useManual = pointerDown || (state.manualPointer && (state.elapsed - state.lastPointerMove < 3.5));
+        if (useManual) {
+          hand.targetX = state.pointerX;
+          hand.targetY = state.pointerY;
+          interactionHint.textContent = "Manual touch active";
+        } else {
+          state.manualPointer = false;
+          interactionHint.textContent = "Auto-exploring (drag to override)";
+          const path = EXPLORE_PATHS[state.truth];
+          const wp = path[hand.waypointIdx % path.length];
+          hand.targetX = wp.x + Math.sin(state.elapsed * 2.1) * 10;
+          hand.targetY = wp.y + Math.cos(state.elapsed * 1.7) * 6;
+          if (Math.hypot(hand.x - wp.x, hand.y - wp.y) < 18) {
+            hand.dwell += dt;
+            if (hand.dwell >= wp.wait) {
+              hand.dwell = 0;
+              hand.waypointIdx = (hand.waypointIdx + 1) % path.length;
+            }
+          }
+        }
+
+        const follow = 1 - Math.exp(-dt * (useManual ? 12 : 4.2));
+        hand.x += (hand.targetX - hand.x) * follow;
+        hand.y += (hand.targetY - hand.y) * follow;
+        hand.pressPhase = 0.5 + 0.5 * Math.sin(state.elapsed * 5.2);
+
+        // Identify which sneaker zone(s) are under the fingertips
+        const zones = getCurrentZones();
+        activeTouchZones = [];
+        let bestDist = Infinity;
+        let primaryZone = null;
+
+        for (let i = 0; i < zones.length; i++) {
+          const z = zones[i];
+          const nx = (hand.x - z.x) / (z.rx * 1.18);
+          const ny = (hand.y - z.y) / (z.ry * 1.25);
+          const d = nx * nx + ny * ny;
+          if (d <= 1.0) {
+            activeTouchZones.push(z);
+            const score = z.kind === "shared" ? d + 0.25 : d;
+            if (score < bestDist) {
+              bestDist = score;
+              primaryZone = z;
+            }
+          }
+        }
+        if (primaryZone && activeTouchZones[0] !== primaryZone) {
+          activeTouchZones.sort((a, b) => (a === primaryZone ? -1 : b === primaryZone ? 1 : 0));
+        }
+
+        // Decay pill highlights
+        Object.keys(zoneFlashLevels).forEach((k) => {
+          zoneFlashLevels[k] = Math.max(0, zoneFlashLevels[k] - dt * 1.6);
+        });
+
+        if (primaryZone) {
+          latestClueText = `${primaryZone.label} (${primaryZone.kind === "shared" ? "shared clue" : (primaryZone.kind === "his" ? "His clue" : "Her clue")})`;
+          latestClueKind = primaryZone.kind;
+          activeTouchZones.forEach((z) => {
+            zoneFlashLevels[z.id] = 1.0;
+          });
+        } else {
+          latestClueText = "Fingertips moving in the dark…";
+          latestClueKind = "noise";
+        }
+      }
+
+      function emitSynapticParcels(dt) {
+        burstTimer += dt;
+        const interval = 0.14;
+        if (burstTimer < interval) return;
+        burstTimer -= interval;
+
+        // 1. Background random twinkling across all 3 neurons (weak, leaks away)
+        if (state.noiseRate > 0) {
+          const nNoise = Math.max(1, Math.round(SYN_PER_NEURON * state.noiseRate * 0.45));
+          fireRandomFromBucket(buckets.his_flank, Math.ceil(nNoise * 0.5), COLORS.noise, "his", 0.004, true);
+          fireRandomFromBucket(buckets.her_flank, Math.ceil(nNoise * 0.5), COLORS.noise, "her", 0.004, true);
+          fireRandomFromBucket(buckets.shared_his, Math.ceil(nNoise * 0.4), COLORS.noise, "his", 0.003, true);
+          fireRandomFromBucket(buckets.shared_her, Math.ceil(nNoise * 0.4), COLORS.noise, "her", 0.003, true);
+          fireRandomFromBucket(buckets.shared_base, nNoise, COLORS.noise, "shared", 0.003, true);
+        }
+
+        // 2. Tactile clue parcel hits from active sneaker zone(s)
+        if (activeTouchZones.length > 0) {
+          const primary = activeTouchZones[0];
+          const rippleColor = primary.kind === "shared"
+            ? COLORS.shared
+            : (primary.kind === "his" ? COLORS.his : COLORS.her);
+          hand.ripples.push({
+            x: hand.x + (Math.random() - 0.5) * 18,
+            y: hand.y + (Math.random() - 0.5) * 10,
+            r: 8,
+            alpha: 0.72,
+            color: rippleColor
+          });
+
+          // Deduplicate by zone kind so straddling two shared zones doesn't double-push
+          const hasShared = activeTouchZones.some((z) => z.kind === "shared");
+          const hasHis = activeTouchZones.some((z) => z.kind === "his");
+          const hasHer = activeTouchZones.some((z) => z.kind === "her");
+
+          if (hasHis) {
+            // Distinguishing "His" clue lights His outer flank + gentle overlap echo
+            fireRandomFromBucket(buckets.his_flank, 20, COLORS.his, "his", 0.0135, false);
+            fireRandomFromBucket(buckets.shared_his, 7, COLORS.his, "his", 0.006, false);
+            fireRandomFromBucket(buckets.shared_base, 7, COLORS.shared, "shared", 0.0085, false);
+          } else if (hasHer) {
+            // Distinguishing "Her" clue lights Her outer flank + gentle overlap echo
+            fireRandomFromBucket(buckets.her_flank, 20, COLORS.her, "her", 0.0135, false);
+            fireRandomFromBucket(buckets.shared_her, 7, COLORS.her, "her", 0.006, false);
+            fireRandomFromBucket(buckets.shared_base, 7, COLORS.shared, "shared", 0.0085, false);
+          } else if (hasShared) {
+            // Shared traits alone fire "A Sneaker" while priming His & Her ~65% subthreshold
+            fireRandomFromBucket(buckets.shared_base, 18, COLORS.shared, "shared", 0.0115, false);
+            fireRandomFromBucket(buckets.shared_his, 9, COLORS.shared, "his", 0.0042, false);
+            fireRandomFromBucket(buckets.shared_her, 9, COLORS.shared, "her", 0.0042, false);
+          }
+        }
+      }
+
+      function updateSynapsesAndNeurons(dt) {
+        let ready = 0;
+        let active = 0;
+        let rr = 0;
+
+        for (let i = 0; i < synapses.length; i++) {
+          const s = synapses[i];
+          if (s.state === 1) {
+            s.timer -= dt;
+            if (s.timer <= 0) {
+              s.state = 2; // move to R&R (recovering)
+              s.timer = s.rrDuration;
+              rr++;
+            } else {
+              active++;
+            }
+          } else if (s.state === 2) {
+            s.timer -= dt;
+            if (s.timer <= 0) {
+              s.state = 0; // back to Ready
+              ready++;
+            } else {
+              rr++;
+            }
+          } else {
+            ready++;
+          }
+        }
+
+        // Leaky membrane integration & threshold firing
+        neurons.forEach((n) => {
+          if (n.refractory > 0) {
+            n.refractory = Math.max(0, n.refractory - dt);
+          } else {
+            n.v *= Math.exp(-dt / n.tau);
+            if (n.v >= n.theta) {
+              triggerNeuronSpike(n);
+            }
+          }
+          if (n.somaPulse > 0) {
+            n.somaPulse *= Math.pow(0.92, dt * 60);
+            if (n.somaPulse < 0.01) n.somaPulse = 0;
+          }
+        });
+
+        // Update UI counters
+        countReadyEl.textContent = ready.toLocaleString("en-US");
+        countActiveEl.textContent = active.toLocaleString("en-US");
+        countRREl.textContent = rr.toLocaleString("en-US");
+        activePctLabel.textContent = `~${((active / synapses.length) * 100).toFixed(1)}%`;
+
+        // Update touch ripples
+        for (let i = hand.ripples.length - 1; i >= 0; i--) {
+          const rp = hand.ripples[i];
+          rp.r += dt * 78;
+          rp.alpha -= dt * 0.95;
+          if (rp.alpha <= 0.02) hand.ripples.splice(i, 1);
+        }
+      }
+
+      function updateLabels() {
+        if (state.mode === "mystery") {
+          shoeTruthLabel.textContent = "Hidden (Mystery)";
+        } else if (state.mode === "auto") {
+          shoeTruthLabel.textContent = state.truth === "his" ? "His Sneaker (Auto)" : "Her Sneaker (Auto)";
+        } else {
+          shoeTruthLabel.textContent = state.truth === "his" ? "His Sneaker" : "Her Sneaker";
+        }
+      }
+
+      function updateMetersAndVerdict() {
+        let bestNeuron = null;
+        let latestFire = -1;
+
+        neurons.forEach((n) => {
+          const ui = neuronUI[n.id];
+          const pct = Math.min(100, Math.round(n.v * 100));
+          ui.bar.style.width = `${n.somaPulse > 0.35 ? 100 : pct}%`;
+          ui.spikes.textContent = n.spikes;
+          ui.meter.classList.remove("fired-his", "fired-her", "fired-shared");
+
+          if (n.somaPulse > 0.25) {
+            ui.meter.classList.add(n.id === "his" ? "fired-his" : (n.id === "her" ? "fired-her" : "fired-shared"));
+            ui.stat.textContent = "SPIKE!";
+            ui.stat.classList.add("spike-label");
+            ui.stat.style.color = n.color.hex;
+          } else {
+            ui.stat.textContent = `${pct}%`;
+            ui.stat.classList.remove("spike-label");
+            ui.stat.style.color = "";
+          }
+
+          if (n.lastSpikeTime > latestFire && state.elapsed - n.lastSpikeTime < 3.6) {
+            latestFire = n.lastSpikeTime;
+            bestNeuron = n;
+          }
+        });
+
+        // Update top-right verdict pill
+        const hisN = neurons[0];
+        const herN = neurons[1];
+        const sharedN = neurons[2];
+        const hisRecent = state.elapsed - hisN.lastSpikeTime < 3.6;
+        const herRecent = state.elapsed - herN.lastSpikeTime < 3.6;
+        const sharedRecent = state.elapsed - sharedN.lastSpikeTime < 3.6;
+
+        if (hisRecent && (!herRecent || hisN.lastSpikeTime > herN.lastSpikeTime)) {
+          verdictDot.style.background = COLORS.his.hex;
+          verdictDot.style.boxShadow = `0 0 10px ${COLORS.his.hex}`;
+          verdictText.textContent = state.mode === "mystery"
+            ? (state.truth === "his" ? "His Sneaker! (matched)" : "His Sneaker (wait, keep feeling!)")
+            : "His Sneaker!";
+        } else if (herRecent && (!hisRecent || herN.lastSpikeTime > hisN.lastSpikeTime)) {
+          verdictDot.style.background = COLORS.her.hex;
+          verdictDot.style.boxShadow = `0 0 10px ${COLORS.her.hex}`;
+          verdictText.textContent = state.mode === "mystery"
+            ? (state.truth === "her" ? "Her Sneaker! (matched)" : "Her Sneaker (wait, keep feeling!)")
+            : "Her Sneaker!";
+        } else if (sharedRecent || bestNeuron === sharedN) {
+          verdictDot.style.background = COLORS.shared.hex;
+          verdictDot.style.boxShadow = `0 0 10px ${COLORS.shared.hex}`;
+          verdictText.textContent = "Definitely a sneaker… whose?";
+        } else {
+          verdictDot.style.background = "#64748b";
+          verdictDot.style.boxShadow = "none";
+          verdictText.textContent = "Exploring in the dark…";
+        }
+
+        touchZoneLabel.textContent = latestClueText;
+
+        // Update clue pills
+        Object.keys(cluePillMap).forEach((k) => {
+          const el = cluePillMap[k];
+          const lvl = zoneFlashLevels[k];
+          el.classList.remove("active-his", "active-her", "active-shared");
+          if (lvl > 0.2) {
+            if (k.startsWith("his_")) el.classList.add("active-his");
+            else if (k.startsWith("her_")) el.classList.add("active-her");
+            else el.classList.add("active-shared");
+          }
+        });
+      }
+
+      // =====================================================================
+      // RENDER LEFT CANVAS: BEDROOM IN THE DARK + HAND + SNEAKER
+      // =====================================================================
+      function renderHandCanvas() {
+        const { ctx, w, h } = handStage;
+
+        // Night room backdrop
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.55, 40, w * 0.5, h * 0.55, 460);
+        bg.addColorStop(0, "#0b1120");
+        bg.addColorStop(1, "#04060b");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle bedroom baseboard & floor plane so the setting reads immediately
+        ctx.strokeStyle = "rgba(51, 65, 85, 0.3)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, 326);
+        ctx.lineTo(w, 326);
+        ctx.stroke();
+
+        // Hint of bed frame edge on far left
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.fillRect(0, 120, 48, 225);
+        ctx.strokeStyle = "rgba(71, 85, 105, 0.35)";
+        ctx.strokeRect(-2, 120, 50, 225);
+
+        // Floor shadow under sneaker
+        const p = getSneakerProfile(state.shoeMorph);
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+        ctx.beginPath();
+        ctx.ellipse((p.heelX + p.toeTipX) * 0.5, p.soleBottomY + 10, (p.toeTipX - p.heelX) * 0.52, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 1. Faint dark sneaker silhouette (nearly invisible in pitch dark!)
+        drawSneakerDetails(
+          ctx,
+          p,
+          state.mode === "mystery" ? "rgba(71, 85, 105, 0.25)" : "rgba(100, 116, 139, 0.38)",
+          state.mode === "mystery" ? 0.3 : 1,
+          "dark"
+        );
+
+        // 2. Spotlight reveal clipped strictly around fingertips ("feeling reveals texture")
+        const accentRGB = latestClueKind === "his"
+          ? COLORS.his
+          : (latestClueKind === "her" ? COLORS.her : (latestClueKind === "shared" ? COLORS.shared : COLORS.noise));
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(hand.x, hand.y + 8, 92, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Soft tactile ambient wash
+        const spot = ctx.createRadialGradient(hand.x, hand.y + 8, 12, hand.x, hand.y + 8, 92);
+        spot.addColorStop(0, `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0.2)`);
+        spot.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = spot;
+        ctx.fillRect(hand.x - 100, hand.y - 90, 200, 200);
+
+        drawSneakerDetails(
+          ctx,
+          p,
+          `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, 0.88)`,
+          1,
+          "lit"
+        );
+        ctx.restore();
+
+        // 3. Soft dashed zone markers inside the lit fingertip halo
+        const zones = getCurrentZones();
+        zones.forEach((z) => {
+          const level = zoneFlashLevels[z.id] || 0;
+          if (level < 0.08) return;
+          const col = z.kind === "shared" ? COLORS.shared : (z.kind === "his" ? COLORS.his : COLORS.her);
+          ctx.save();
+          ctx.strokeStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${level * 0.65})`;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.ellipse(z.x, z.y, z.rx * 0.72, z.ry * 0.78, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 4. Touch ripples
+        for (let i = 0; i < hand.ripples.length; i++) {
+          const rp = hand.ripples[i];
+          ctx.strokeStyle = `rgba(${rp.color.r}, ${rp.color.g}, ${rp.color.b}, ${rp.alpha})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 5. Minimalist hand hovering & pressing
+        drawHandInDark(ctx, hand.x, hand.y, hand.pressPhase, accentRGB);
+
+        // 6. Subtle floating clue label above touch point
+        if (activeTouchZones.length > 0) {
+          const z = activeTouchZones[0];
+          const col = z.kind === "shared" ? COLORS.shared : (z.kind === "his" ? COLORS.his : COLORS.her);
+          ctx.save();
+          ctx.font = "600 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+          const txt = z.label;
+          const tw = ctx.measureText(txt).width;
+          const bx = Math.max(18, Math.min(w - tw - 34, hand.x - tw * 0.5 - 8));
+          const by = Math.max(52, Math.min(h - 76, hand.y + 56));
+          ctx.fillStyle = "rgba(7, 10, 16, 0.85)";
+          ctx.strokeStyle = `rgba(${col.r}, ${col.g}, ${col.b}, 0.75)`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(bx, by, tw + 16, 22, 6);
+          } else {
+            ctx.rect(bx, by, tw + 16, 22);
+          }
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#f1f5f9";
+          ctx.fillText(txt, bx + 8, by + 15);
+          ctx.restore();
+        }
+
+        // Tiny directional "signal parcel ->" chevron glow on right edge when sending hits
+        if (activeTouchZones.length > 0) {
+          const pulse = 0.45 + 0.45 * Math.sin(state.elapsed * 9);
+          ctx.save();
+          ctx.strokeStyle = `rgba(${accentRGB.r}, ${accentRGB.g}, ${accentRGB.b}, ${pulse * 0.65})`;
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(w - 22, h * 0.46);
+          ctx.lineTo(w - 11, h * 0.5);
+          ctx.lineTo(w - 22, h * 0.54);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // =====================================================================
+      // RENDER RIGHT CANVAS: 3 OVERLAPPING TWINKLING NEURONS
+      // =====================================================================
+      function renderNeuronCanvas() {
+        const { ctx, w, h } = neuronStage;
+
+        // Deep background radial glow
+        const bg = ctx.createRadialGradient(360, 238, 20, 360, 238, 410);
+        bg.addColorStop(0, "#0d1629");
+        bg.addColorStop(1, "#05080f");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // 1. Optional subtle field overlap halos
+        if (state.showHalos) {
+          ctx.save();
+          // Outer halos
+          neurons.forEach((n) => {
+            const g = ctx.createRadialGradient(n.cx, n.cy, 15, n.cx, n.cy, 155);
+            g.addColorStop(0, `rgba(${n.color.r}, ${n.color.g}, ${n.color.b}, 0.065)`);
+            g.addColorStop(1, `rgba(${n.color.r}, ${n.color.g}, ${n.color.b}, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(n.cx, n.cy, 155, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = `rgba(${n.color.r}, ${n.color.g}, ${n.color.b}, 0.16)`;
+            ctx.setLineDash([5, 6]);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(n.cx, n.cy, 146, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          // Highlighted shared center overlap zone
+          const og = ctx.createRadialGradient(360, 235, 8, 360, 235, 92);
+          og.addColorStop(0, "rgba(245, 158, 11, 0.11)");
+          og.addColorStop(1, "rgba(245, 158, 11, 0)");
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(360, 235, 92, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // 2. Draw dendritic branches
+        ctx.lineCap = "round";
+        neurons.forEach((n) => {
+          for (let i = 0; i < n.branches.length; i++) {
+            const b = n.branches[i];
+            ctx.strokeStyle = `rgba(${n.color.r}, ${n.color.g}, ${n.color.b}, 0.13)`;
+            ctx.lineWidth = Math.max(0.7, b.depth * 0.55);
+            ctx.beginPath();
+            ctx.moveTo(b.x1, b.y1);
+            ctx.lineTo(b.x2, b.y2);
+            ctx.stroke();
+          }
+        });
+
+        // 3. Batch-draw READY synapses (fast single path!)
+        ctx.fillStyle = "rgba(100, 116, 139, 0.34)";
+        ctx.beginPath();
+        for (let i = 0; i < synapses.length; i++) {
+          const s = synapses[i];
+          if (s.state === 0) {
+            ctx.rect(s.x - 0.85, s.y - 0.85, 1.7, 1.7);
+          }
+        }
+        ctx.fill();
+
+        // 4. Batch-draw R&R (recovering) synapses
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        for (let i = 0; i < synapses.length; i++) {
+          const s = synapses[i];
+          if (s.state === 2) {
+            ctx.moveTo(s.x + 2.1, s.y);
+            ctx.arc(s.x, s.y, 2.1, 0, Math.PI * 2);
+          }
+        }
+        ctx.stroke();
+
+        // 5. Draw ACTIVE twinkling synapses (glowing dots)
+        for (let i = 0; i < synapses.length; i++) {
+          const s = synapses[i];
+          if (s.state !== 1) continue;
+          const shimmer = 0.72 + 0.28 * Math.sin(state.elapsed * 16 + s.phase);
+          const radius = s.isNoise ? 2.1 : 3.2;
+          const alpha = s.isNoise ? shimmer * 0.55 : shimmer * 0.95;
+
+          ctx.fillStyle = `rgba(${s.color.r}, ${s.color.g}, ${s.color.b}, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 6. Draw 3 Somas with live charge aura + spike shockwave rings
+        neurons.forEach((n) => {
+          const col = n.color;
+
+          // Expanding spike pulse ring
+          if (n.somaPulse > 0.01) {
+            const ringR = 20 + (1 - n.somaPulse) * 92;
+            ctx.strokeStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${n.somaPulse * 0.82})`;
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.arc(n.cx, n.cy, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Subthreshold progress ring around soma
+          const rRing = 21;
+          ctx.strokeStyle = "rgba(51, 65, 85, 0.55)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(n.cx, n.cy, rRing, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const fillFrac = Math.min(1, n.somaPulse > 0.35 ? 1 : n.v);
+          if (fillFrac > 0.01) {
+            ctx.strokeStyle = `rgba(${col.r}, ${col.g}, ${col.b}, 0.92)`;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.arc(n.cx, n.cy, rRing, -Math.PI / 2, -Math.PI / 2 + fillFrac * Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Soma glow core
+          const intensity = Math.min(1, 0.25 + n.v * 0.55 + n.somaPulse * 0.65);
+          const sg = ctx.createRadialGradient(n.cx, n.cy, 2, n.cx, n.cy, 24 + n.somaPulse * 10);
+          sg.addColorStop(0, n.somaPulse > 0.3 ? "#ffffff" : `rgba(${col.r}, ${col.g}, ${col.b}, ${0.55 + intensity * 0.45})`);
+          sg.addColorStop(0.55, `rgba(${col.r}, ${col.g}, ${col.b}, ${intensity * 0.78})`);
+          sg.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(n.cx, n.cy, 24 + n.somaPulse * 10, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crisp label tag beside/below soma
+          ctx.font = "700 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          const labelY = n.id === "shared" ? n.cy + 40 : n.cy - 32;
+          ctx.fillStyle = "rgba(7, 10, 16, 0.78)";
+          const lw = ctx.measureText(n.label).width + 14;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(n.cx - lw / 2, labelY - 12, lw, 18, 5);
+          } else {
+            ctx.rect(n.cx - lw / 2, labelY - 12, lw, 18);
+          }
+          ctx.fill();
+          ctx.fillStyle = n.somaPulse > 0.3 ? "#ffffff" : col.hex;
+          ctx.fillText(n.label, n.cx, labelY + 1);
+        });
+
+        // Subtle "Shared field" tag right above triple overlap center
+        if (state.showHalos) {
+          ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "rgba(253, 230, 138, 0.72)";
+          ctx.fillText("OVERLAP ZONE", 360, 238);
+        }
+        ctx.textAlign = "left";
+      }
+
+      // =====================================================================
+      // MAIN LOOP
+      // =====================================================================
+      let lastTs = null;
+
+      function frame(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        if (state.running) {
+          state.elapsed += dt;
+          updateAutoScenario(dt);
+
+          // Smoothly morph sneaker silhouette between His (0) and Her (1)
+          const targetMorph = state.truth === "her" ? 1 : 0;
+          state.shoeMorph += (targetMorph - state.shoeMorph) * (1 - Math.exp(-dt * 4.5));
+
+          updateHandAndTouch(dt);
+          emitSynapticParcels(dt);
+          updateSynapsesAndNeurons(dt);
+        }
+
+        renderHandCanvas();
+        renderNeuronCanvas();
+        updateMetersAndVerdict();
+
+        requestAnimationFrame(frame);
+      }
+
+      // =====================================================================
+      // EVENT WIRING
+      // =====================================================================
+      function setMode(newMode) {
+        state.mode = newMode;
+        [btnAuto, btnHis, btnHer, btnMystery].forEach((b) => {
+          b.classList.remove("active-mode", "active-her", "active-shared");
+        });
+
+        if (newMode === "auto") {
+          btnAuto.classList.add("active-mode");
+          state.autoTimer = 0;
+          state.truth = "his";
+        } else if (newMode === "his") {
+          btnHis.classList.add("active-mode");
+          state.truth = "his";
+        } else if (newMode === "her") {
+          btnHer.classList.add("active-her");
+          state.truth = "her";
+        } else if (newMode === "mystery") {
+          btnMystery.classList.add("active-shared");
+          state.truth = Math.random() < 0.5 ? "his" : "her";
+        }
+
+        hand.waypointIdx = 0;
+        hand.dwell = 0;
+        neurons.forEach((n) => {
+          n.v = 0;
+          n.refractory = 0;
+          n.somaPulse = 0;
+        });
+        updateLabels();
+      }
+
+      btnAuto.addEventListener("click", () => setMode("auto"));
+      btnHis.addEventListener("click", () => setMode("his"));
+      btnHer.addEventListener("click", () => setMode("her"));
+      btnMystery.addEventListener("click", () => setMode("mystery"));
+
+      btnPause.addEventListener("click", () => {
+        state.running = !state.running;
+        btnPause.textContent = state.running ? "Pause" : "Resume";
+      });
+
+      btnReset.addEventListener("click", () => {
+        neurons.forEach((n) => {
+          n.v = 0;
+          n.somaPulse = 0;
+          n.refractory = 0;
+          n.spikes = 0;
+          n.lastSpikeTime = -99;
+        });
+        synapses.forEach((s) => {
+          s.state = 0;
+          s.timer = 0;
+        });
+        hand.ripples.length = 0;
+        setMode("auto");
+        state.running = true;
+        btnPause.textContent = "Pause";
+      });
+
+      noiseSlider.addEventListener("input", () => {
+        const pct = Number(noiseSlider.value) / 10;
+        state.noiseRate = pct / 100;
+        noiseVal.textContent = `${pct.toFixed(1)}%`;
+      });
+
+      haloCheck.addEventListener("change", () => {
+        state.showHalos = haloCheck.checked;
+      });
+
+      // Pointer drag/hover on the Hand canvas
+      function toLogicalCoords(e) {
+        const rect = handStage.canvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * handStage.w,
+          y: ((e.clientY - rect.top) / rect.height) * handStage.h
+        };
+      }
+
+      handStage.canvas.addEventListener("pointerdown", (e) => {
+        pointerDown = true;
+        const pt = toLogicalCoords(e);
+        state.pointerX = Math.max(70, Math.min(645, pt.x));
+        state.pointerY = Math.max(115, Math.min(400, pt.y));
+        state.manualPointer = true;
+        state.lastPointerMove = state.elapsed;
+      });
+
+      window.addEventListener("pointerup", () => {
+        pointerDown = false;
+      });
+      window.addEventListener("pointercancel", () => {
+        pointerDown = false;
+      });
+
+      handStage.canvas.addEventListener("pointermove", (e) => {
+        if (!pointerDown && e.pointerType !== "mouse") return;
+        const pt = toLogicalCoords(e);
+        if (pointerDown || (pt.x > 60 && pt.x < 660 && pt.y > 85 && pt.y < 420)) {
+          state.pointerX = Math.max(70, Math.min(645, pt.x));
+          state.pointerY = Math.max(115, Math.min(400, pt.y));
+          state.manualPointer = true;
+          state.lastPointerMove = state.elapsed;
+        }
+      });
+
+      // Boot
+      buildOverlappingNetwork();
+      buildBuckets();
+      updateLabels();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
